@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# 1,000 paired missions: 261118 mission settings and fixed Purdue gains,
-# with 261021 wind conditions. No mass/inertia randomization.
-repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-cd "$repo_dir"
-SITL_OUT="$repo_dir/data/scitech2027_1000_wind"
+# 1,000 paired missions
 
 export GZ_SIM_RESOURCE_PATH="$repo_dir/gz/FIRE_moonshot_gazebo/models:$repo_dir/gz/FIRE_moonshot_gazebo/worlds:${GZ_SIM_RESOURCE_PATH:-}"
 export GZ_SIM_SYSTEM_PLUGIN_PATH="$repo_dir/build/fire_gz_plugins/lib:$repo_dir/gz/ardupilot_gazebo/build:$repo_dir/ap/px4/build/px4_sitl_default/src/modules/simulation/gz_plugins:${GZ_SIM_SYSTEM_PLUGIN_PATH:-}"
@@ -14,7 +10,7 @@ export GZ_IP=127.0.0.1
 
 # Generate once. To resume interrupted flights, rerun only the launchers below.
 python3 tools/scenario/scenario_generator.py three_d_n_pts \
-  --outdir "$SITL_OUT" \
+  --outdir data/sitl_logs \
   --runs 1000 \
   --seed 64820980679913425351568703446542686207 \
   --controller-gains tools/scenario/fixtures/purdue_test_controller_gain.yaml \
@@ -36,6 +32,8 @@ python3 tools/scenario/scenario_generator.py three_d_n_pts \
   --px4-frame gz_fire_px4vision \
   --px4-world default_fire \
   --px4-location Purdue \
+  --base-mass-scale random --base-mass-scale-range 0.8 1.2 \
+  --base-inertia-scale random --base-inertia-scale-range 0.9 1.1 \
   --wind-horizontal-magnitude-m-s random \
   --wind-horizontal-magnitude-m-s-range 0 1 \
   --wind-horizontal-azimuth-deg random \
@@ -60,8 +58,8 @@ python3 -u -m tools.launcher.run_px4_gz_sitl \
   --run-root "$SITL_OUT" \
   --headless \
   --startup-delay-s 2 \
-  --inter-run-delay 3 \
-  --max-run-s 300 \
+  --inter-run-delay 1 \
+  --max-run-s 250 \
   --max-retries 3 \
   2>&1 | tee -a "$SITL_OUT/px4_batch.log"
 
@@ -69,8 +67,8 @@ python3 -u -m tools.launcher.run_ardupilot_gz_sitl \
   --run-root "$SITL_OUT" \
   --headless \
   --startup-delay-s 2 \
-  --inter-run-delay 3 \
-  --max-run-s 300 \
+  --inter-run-delay 1 \
+  --max-run-s 250 \
   --max-retries 3 \
   2>&1 | tee -a "$SITL_OUT/ardupilot_batch.log"
 
